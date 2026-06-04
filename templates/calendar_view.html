@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Calendar – uTask</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="light-theme" data-theme="light">
+
+<div class="app-shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="{{ url_for('static', filename='img/logo.png') }}"
+           alt="Task – manage tasks" class="sidebar-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"/><span class="brand-name sidebar-logo-fallback" style="display:none">uTask</span>
+    </div>
+    <button id="openCreateTask" class="btn-create" type="button">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Create new task
+    </button>
+    <nav class="nav" aria-label="Primary">
+      <a class="nav-link" href="{{ url_for('dashboard') }}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+      <a class="nav-link" href="{{ url_for('analytics') }}">
+        <svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>Analytics</a>
+      <a class="nav-link" href="{{ url_for('task_list') }}">
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>Task List</a>
+      <a class="nav-link nav-track" href="#">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/></svg>Tracking</a>
+      <a class="nav-link" href="{{ url_for('inbox') }}">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>Inbox</a>
+      <a class="nav-link" href="{{ url_for('settings_page') }}">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Setting</a>
+      <a class="nav-link active" href="{{ url_for('calendar_view') }}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Calendar</a>
+    </nav>
+    <div class="quote-card">
+      <div class="quote-sparkle" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--pink)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <blockquote class="quote-text">"{{ quote[0] }}"</blockquote>
+      <cite class="quote-author">— {{ quote[1] }}</cite>
+    </div>
+  </aside>
+
+  <!-- Two-panel calendar layout takes up col 2 AND col 3 -->
+  <div class="cal-view-shell" style="grid-column: 2 / -1">
+
+    <!-- Calendar panel -->
+    <div class="cal-view-card card"
+         id="calViewContainer"
+         data-year="{{ year }}"
+         data-month="{{ month }}"
+         data-today="{{ today.isoformat() }}"
+         data-task-days="{{ task_due_days | tojson }}">
+
+      <div class="cal-view-header">
+        <span class="cal-view-month" id="calViewLabel">{{ month_name }}, {{ year }}</span>
+        <div class="cal-view-navs">
+          <button class="cal-view-nav" id="calViewPrev" aria-label="Previous month">‹</button>
+          <button class="cal-view-nav" id="calViewToday" title="Jump to today"
+                  style="font-size:11px;font-weight:700;width:auto;padding:0 10px">Today</button>
+          <button class="cal-view-nav" id="calViewNext" aria-label="Next month">›</button>
+        </div>
+      </div>
+
+      <!-- Weekday headers -->
+      <div class="cal-view-weekdays">
+        {% for wd in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+        <div class="cal-view-wd">{{ wd }}</div>
+        {% endfor %}
+      </div>
+
+      <!-- Date grid (rendered + updated by JS) -->
+      <div class="cal-view-grid" id="calViewGrid" role="grid" aria-label="Monthly calendar"></div>
+
+    </div>
+
+    <!-- Task panel -->
+    <div class="card cal-task-panel" id="calTaskPanel">
+      <div class="cal-task-header">
+        <span class="cal-task-date" id="calTaskDate">Select a date</span>
+        <span class="cal-task-count" id="calTaskCount"></span>
+      </div>
+
+      <div id="calTaskList" class="cal-task-list">
+        <!-- empty state shown initially -->
+        <div class="cal-task-empty" id="calTaskEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8"  y1="2" x2="8"  y2="6"/>
+            <line x1="3"  y1="10" x2="21" y2="10"/>
+          </svg>
+          <p>Click a date to see its tasks</p>
+          <p class="cal-task-hint">Dates with a dot have tasks assigned</p>
+        </div>
+      </div>
+
+      <!-- Add task for selected date -->
+      <div id="calAddTaskWrap" style="display:none;margin-top:14px">
+        <button id="calAddTaskBtn" class="btn primary" type="button"
+                style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add task for this date
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /cal-view-shell -->
+
+</div><!-- /app-shell -->
+
+<!-- Create task modal (pre-fills due date) -->
+<div id="createTaskModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="modal-overlay" data-close></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Create New Task</h3>
+      <button class="modal-close" type="button" data-close>&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('create_task') }}">
+      <div class="form-group"><label>Title</label><input name="title" required placeholder="Task title" autocomplete="off"/></div>
+      <div class="form-group"><label>Due date</label><input id="ctmDueDate" name="due_date" type="date"/></div>
+      <div class="form-group"><label>Budget ($)</label><input name="budget" type="number" step="0.01" min="0"/></div>
+      <div class="form-group"><label>Status</label>
+        <select name="status"><option>Pending</option><option>Passed</option><option>Not Passed</option></select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Create Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  /* ── Theme ── */
+  const saved = localStorage.getItem("utask-theme") || "light";
+  document.body.classList.toggle("dark-theme",  saved === "dark");
+  document.body.classList.toggle("light-theme", saved !== "dark");
+
+  /* ── Toast ── */
+  function toast(msg) {
+    const root = document.getElementById("toastContainer");
+    if (!root) return;
+    const el = document.createElement("div");
+    el.className = "toast-item"; el.textContent = msg;
+    root.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("show")));
+    setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 300); }, 3200);
+  }
+
+  /* ── Calendar state ── */
+  const container   = document.getElementById("calViewContainer");
+  const todayIso    = container.dataset.today || "";
+  const todayParts  = todayIso.split("-").map(Number);
+  let calYear  = parseInt(container.dataset.year,  10);
+  let calMonth = parseInt(container.dataset.month, 10);
+  let selectedIso   = null;
+  let taskDaySet    = new Set(JSON.parse(container.dataset.taskDays || "[]"));
+
+  const MONTHS = ["January","February","March","April","May","June",
+                  "July","August","September","October","November","December"];
+
+  /* ── Render calendar grid ── */
+  function renderGrid(year, month, taskDays) {
+    taskDaySet = new Set(taskDays);
+    document.getElementById("calViewLabel").textContent = MONTHS[month-1] + ", " + year;
+    const firstJsDay = new Date(year, month-1, 1).getDay();
+    const firstMon   = (firstJsDay + 6) % 7;
+    const dim        = new Date(year, month, 0).getDate();
+    const grid       = document.getElementById("calViewGrid");
+    grid.innerHTML   = "";
+
+    /* Empty offset cells */
+    for (let i = 0; i < firstMon; i++) {
+      const e = document.createElement("div");
+      e.className = "cal-view-day cday-empty";
+      grid.appendChild(e);
+    }
+
+    /* Day cells */
+    for (let d = 1; d <= dim; d++) {
+      const cell = document.createElement("div");
+      cell.className = "cal-view-day";
+      const mm  = String(month).padStart(2,"0");
+      const dd  = String(d).padStart(2,"0");
+      const iso = `${year}-${mm}-${dd}`;
+      const isToday    = (d === todayParts[2] && month === todayParts[1] && year === todayParts[0]);
+      const isSelected = iso === selectedIso;
+      if (isToday)    cell.classList.add("cday-today");
+      if (isSelected) cell.classList.add("cday-selected");
+      if (taskDaySet.has(d)) {
+        const dot = document.createElement("span");
+        dot.className = "cday-dot";
+        cell.appendChild(document.createTextNode(""));
+        const num = document.createElement("span");
+        num.className = "cday-num";
+        num.textContent = d;
+        cell.insertBefore(num, cell.firstChild);
+        cell.appendChild(dot);
+      } else {
+        const num = document.createElement("span");
+        num.className = "cday-num";
+        num.textContent = d;
+        cell.appendChild(num);
+      }
+      cell.setAttribute("role","gridcell");
+      cell.setAttribute("data-date", iso);
+      cell.addEventListener("click", () => selectDate(iso, d, month, year));
+      grid.appendChild(cell);
+    }
+  }
+
+  /* ── Fetch tasks/month for dots ── */
+  function loadMonth(year, month) {
+    fetch(`/api/tasks/month?year=${year}&month=${month}`, {credentials:"same-origin"})
+      .then(r => r.json())
+      .then(j => renderGrid(year, month, j.days || []))
+      .catch(() => renderGrid(year, month, []));
+  }
+
+  /* ── Select date → show tasks panel ── */
+  function selectDate(iso, day, month, year) {
+    selectedIso = iso;
+    /* Re-render to update selected highlight */
+    loadMonth(year, month);
+
+    const monthName = MONTHS[month-1];
+    document.getElementById("calTaskDate").textContent =
+      `${monthName} ${day}, ${year}`;
+
+    const list  = document.getElementById("calTaskList");
+    const empty = document.getElementById("calTaskEmpty");
+    const wrap  = document.getElementById("calAddTaskWrap");
+    list.innerHTML = "";
+    list.appendChild(empty);
+    empty.style.display = "";
+    empty.querySelector("p").textContent = "Loading…";
+    empty.querySelector(".cal-task-hint") && (empty.querySelector(".cal-task-hint").style.display="none");
+
+    fetch(`/api/tasks?date=${iso}`, {credentials:"same-origin"})
+      .then(r => r.json())
+      .then(j => {
+        list.innerHTML = "";
+        document.getElementById("calTaskCount").textContent =
+          j.tasks.length ? `${j.tasks.length} task${j.tasks.length > 1 ? "s" : ""}` : "";
+
+        if (!j.tasks.length) {
+          const em = document.createElement("div");
+          em.className = "cal-task-empty";
+          em.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+              <rect x="9" y="3" width="6" height="4" rx="1"/>
+            </svg>
+            <p>No tasks on this date</p>
+            <p class="cal-task-hint">Use the button below to add one</p>`;
+          list.appendChild(em);
+        } else {
+          j.tasks.forEach(t => {
+            const sc  = t.status === "Passed" ? "passed" : t.status === "Not Passed" ? "not-passed" : "pending";
+            const bar = t.status === "Passed" ? "#10b981" : t.status === "Not Passed" ? "#ef4444" : "#f59e0b";
+            const card = document.createElement("div");
+            card.className = "cal-task-card";
+            card.innerHTML = `
+              <div class="cal-task-card-bar" style="background:${bar}"></div>
+              <div class="cal-task-card-info">
+                <div class="cal-task-card-title">${esc(t.title)}</div>
+                <div class="cal-task-card-budget">$${t.budget} · ${t.due_date || "—"}</div>
+              </div>
+              <span class="status-badge ${sc}">${t.status}</span>`;
+            list.appendChild(card);
+          });
+        }
+
+        /* Show "add task" button with date pre-filled */
+        wrap.style.display = "";
+        document.getElementById("ctmDueDate").value = iso;
+      })
+      .catch(() => {
+        list.innerHTML = "<p style='padding:16px;color:var(--text-2);font-size:13px'>Failed to load tasks.</p>";
+      });
+  }
+
+  /* ── Nav buttons ── */
+  document.getElementById("calViewPrev").addEventListener("click", () => {
+    calMonth--;
+    if (calMonth < 1) { calMonth = 12; calYear--; }
+    selectedIso = null;
+    document.getElementById("calTaskDate").textContent = "Select a date";
+    document.getElementById("calTaskCount").textContent = "";
+    document.getElementById("calAddTaskWrap").style.display = "none";
+    document.getElementById("calTaskList").innerHTML =
+      document.getElementById("calTaskList").innerHTML; /* reset via empty */
+    loadMonth(calYear, calMonth);
+  });
+
+  document.getElementById("calViewNext").addEventListener("click", () => {
+    calMonth++;
+    if (calMonth > 12) { calMonth = 1; calYear++; }
+    selectedIso = null;
+    document.getElementById("calTaskDate").textContent = "Select a date";
+    document.getElementById("calTaskCount").textContent = "";
+    document.getElementById("calAddTaskWrap").style.display = "none";
+    loadMonth(calYear, calMonth);
+  });
+
+  document.getElementById("calViewToday").addEventListener("click", () => {
+    calYear  = todayParts[0];
+    calMonth = todayParts[1];
+    const iso = todayIso;
+    loadMonth(calYear, calMonth);
+    setTimeout(() => selectDate(iso, todayParts[2], calMonth, calYear), 200);
+  });
+
+  /* ── Create task modal ── */
+  const modal = document.getElementById("createTaskModal");
+  document.getElementById("openCreateTask")?.addEventListener("click", () => {
+    modal.classList.add("open"); modal.setAttribute("aria-hidden","false");
+    document.body.style.overflow = "hidden";
+  });
+  document.getElementById("calAddTaskBtn")?.addEventListener("click", () => {
+    modal.classList.add("open"); modal.setAttribute("aria-hidden","false");
+    document.body.style.overflow = "hidden";
+    document.getElementById("ctmDueDate").value = selectedIso || "";
+  });
+  modal.querySelectorAll("[data-close]").forEach(el =>
+    el.addEventListener("click", () => {
+      modal.classList.remove("open"); modal.setAttribute("aria-hidden","true");
+      document.body.style.overflow = "";
+    })
+  );
+  modal.addEventListener("keydown", e => {
+    if (e.key === "Escape") { modal.classList.remove("open"); document.body.style.overflow = ""; }
+  });
+
+  /* ── Helper ── */
+  function esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  /* ── Initial render ── */
+  renderGrid(calYear, calMonth, JSON.parse(container.dataset.taskDays || "[]"));
+
+  /* Auto-select today if it's in the current month */
+  if (todayParts[1] === calMonth && todayParts[0] === calYear) {
+    setTimeout(() => selectDate(todayIso, todayParts[2], calMonth, calYear), 100);
+  }
+});
+</script>
+</body>
+</html>

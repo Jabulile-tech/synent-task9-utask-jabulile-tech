@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inbox – uTask</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="light-theme" data-theme="light">
+
+<div class="app-shell">
+
+  <!-- ── Sidebar ─────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="{{ url_for('static', filename='img/logo.png') }}"
+           alt="Task – manage tasks" class="sidebar-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"/><span class="brand-name sidebar-logo-fallback" style="display:none">uTask</span>
+    </div>
+
+    <a href="{{ url_for('dashboard') }}" class="btn-create"
+       style="text-decoration:none;display:flex;align-items:center;gap:8px">
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      Back to Dashboard
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a class="nav-link" href="{{ url_for('dashboard') }}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-link" href="{{ url_for('analytics') }}">
+        <svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>
+        Analytics
+      </a>
+      <a class="nav-link" href="{{ url_for('task_list') }}">
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        Task List
+      </a>
+      <a class="nav-link nav-track" href="#">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/></svg>
+        Tracking
+      </a>
+      <a class="nav-link active" href="{{ url_for('inbox') }}">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
+        Inbox
+        {% if messages %}
+        <span class="inbox-badge">{{ messages | length }}</span>
+        {% endif %}
+      </a>
+      <a class="nav-link" href="{{ url_for('settings_page') }}">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Setting
+      </a>
+      <a class="nav-link" href="{{ url_for('calendar_view') }}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Calendar
+      </a>
+    </nav>
+
+    <!-- Quote of the day -->
+    <div class="quote-card">
+      <div class="quote-sparkle" aria-hidden="true"></div>
+      <blockquote class="quote-text">"{{ quote[0] }}"</blockquote>
+      <cite class="quote-author">— {{ quote[1] }}</cite>
+    </div>
+  </aside>
+
+
+  <!-- ── Inbox main ─────────────────────────────────── -->
+  <main class="settings-main">
+
+    <header class="settings-page-header card">
+      <div class="settings-hero">
+        <div style="font-size:32px"></div>
+        <div>
+          <h2 class="settings-page-title">Inbox</h2>
+          <p class="settings-page-sub">
+            Task alerts &amp; notifications for
+            <strong>{{ user.display_name or user.username.capitalize() }}</strong>
+          </p>
+        </div>
+      </div>
+      <div class="settings-stats">
+        {% set overdue = messages | selectattr('type','eq','danger')  | list %}
+        {% set today_m = messages | selectattr('type','eq','warning') | list %}
+        {% set done_m  = messages | selectattr('type','eq','success') | list %}
+        <div class="settings-stat">
+          <span class="settings-stat-val" style="color:#dc2626">{{ overdue|length }}</span>
+          <span class="settings-stat-lbl">Overdue</span>
+        </div>
+        <div class="settings-stat">
+          <span class="settings-stat-val" style="color:#d97706">{{ today_m|length }}</span>
+          <span class="settings-stat-lbl">Due today</span>
+        </div>
+        <div class="settings-stat">
+          <span class="settings-stat-val" style="color:#059669">{{ done_m|length }}</span>
+          <span class="settings-stat-lbl">Completed</span>
+        </div>
+      </div>
+    </header>
+
+    {% if not messages %}
+    <!-- Empty state -->
+    <div class="card" style="text-align:center;padding:48px 24px">
+      <div style="display:flex;justify-content:center;margin-bottom:16px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:52px;height:52px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <h3 style="font-size:18px;font-weight:700;margin-bottom:8px">All caught up!</h3>
+      <p style="color:var(--text-2);font-size:14px">
+        You have no pending alerts. Keep up the great work!
+      </p>
+      <a href="{{ url_for('dashboard') }}" class="btn primary"
+         style="display:inline-block;margin-top:20px;text-decoration:none">
+        Back to Dashboard
+      </a>
+    </div>
+    {% else %}
+
+    <!-- Filter tabs -->
+    <div class="settings-tabs">
+      <button class="stab active" data-filter="all">All ({{ messages|length }})</button>
+      {% if messages | selectattr('type','eq','danger') | list %}
+      <button class="stab" data-filter="danger">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Overdue ({{ messages | selectattr('type','eq','danger') | list | length }})
+      </button>
+      {% endif %}
+      {% if messages | selectattr('type','eq','warning') | list %}
+      <button class="stab" data-filter="warning">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Due today ({{ messages | selectattr('type','eq','warning') | list | length }})
+      </button>
+      {% endif %}
+      {% if messages | selectattr('type','eq','info') | list %}
+      <button class="stab" data-filter="info">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Upcoming ({{ messages | selectattr('type','eq','info') | list | length }})
+      </button>
+      {% endif %}
+      {% if messages | selectattr('type','eq','success') | list %}
+      <button class="stab" data-filter="success">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Completed ({{ messages | selectattr('type','eq','success') | list | length }})
+      </button>
+      {% endif %}
+    </div>
+
+    <!-- Message cards -->
+    <div id="inboxList">
+      {% for msg in messages %}
+      <div class="inbox-msg card" data-type="{{ msg.type }}" data-tid="{{ msg.tid }}">
+        <div class="inbox-msg-icon inbox-{{ msg.type }}">
+          {% if msg.icon == 'alert' %}<svg class="ico" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          {% elif msg.icon == 'clock' %}<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          {% elif msg.icon == 'calendar' %}<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          {% elif msg.icon == 'check' %}<svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          {% else %}<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          {% endif %}
+        </div>
+        <div class="inbox-msg-body">
+          <p class="inbox-msg-heading">{{ msg.heading }}</p>
+          <p class="inbox-msg-text">{{ msg.body }}</p>
+        </div>
+        <span class="status-badge {{ msg.type == 'danger' and 'not-passed' or msg.type == 'warning' and 'pending' or msg.type == 'success' and 'passed' or 'scheduled' }}">
+          {{ msg.heading }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% endif %}
+
+  </main>
+
+
+  <!-- ── Right panel ────────────────────────────────── -->
+  <aside class="rightpanel">
+    <div class="card">
+      <div class="profile-toprow">
+        <h4>My profile</h4>
+        <div class="icon-btns">
+          <button class="icon-btn" type="button" aria-label="Notifications">
+            <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="profile-body">
+        {%- if user.avatar_filename %}
+        <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar_filename) }}"
+             alt="{{ user.username }}" class="avatar-img"/>
+        {%- else %}
+        <div class="avatar">{{ (user.display_name or user.username)[0].upper() }}</div>
+        {%- endif %}
+        <div class="profile-info">
+          <div class="profile-name">{{ user.display_name or user.username.capitalize() }}</div>
+          <div class="profile-role">
+            {% if (user.role or 'Student') == 'Professional' %}<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>{% else %}<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>{% endif %}
+            {{ user.role or 'Student' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's meetings -->
+    {% if meetings %}
+    <div class="card">
+      <h4 style="font-size:14px;font-weight:700;margin-bottom:14px">Today's meetings</h4>
+      <ul class="meetings-list">
+        {% for m in meetings[:4] %}
+        {% set cat_cls = 'cat-' + m.category.lower() %}
+        <li class="meeting-item">
+          <div class="meeting-icon {{ cat_cls }}">
+            {% if m.category == 'Sprint' %}<svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            {% elif m.category == 'Client' %}<svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            {% elif m.category == 'HR' %}<svg class="ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            {% else %}<svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            {% endif %}
+          </div>
+          <div class="meeting-meta">
+            <div class="meeting-title">{{ m.title }}</div>
+            <div class="meeting-time">{{ m.time_slot }}</div>
+          </div>
+          <span class="mtg-status-dot {% if m.status == 'Attended' %}attended{% endif %}"></span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="card" style="text-align:center;padding:20px 16px">
+      <a href="{{ url_for('dashboard') }}" class="btn primary"
+         style="display:block;text-decoration:none;margin-bottom:8px">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Dashboard
+      </a>
+      <a href="{{ url_for('settings_page') }}" class="btn ghost"
+         style="display:block;text-decoration:none">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg> Settings
+      </a>
+    </div>
+  </aside>
+
+</div>
+
+<div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  /* Theme */
+  const saved = localStorage.getItem("utask-theme") || "light";
+  document.body.classList.toggle("dark-theme",  saved === "dark");
+  document.body.classList.toggle("light-theme", saved !== "dark");
+
+  /* Filter tabs */
+  const tabs    = document.querySelectorAll(".stab[data-filter]");
+  const items   = document.querySelectorAll(".inbox-msg");
+
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      tabs.forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      const f = tab.dataset.filter;
+      items.forEach(item => {
+        item.style.display = (f === "all" || item.dataset.type === f) ? "" : "none";
+      });
+    });
+  });
+});
+</script>
+</body>
+</html>

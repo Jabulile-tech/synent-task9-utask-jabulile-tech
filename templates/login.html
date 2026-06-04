@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% if register %}Create account{% else %}Sign in{% endif %} – uTask</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="light-theme">
+
+<main class="auth-page">
+  <div class="auth-card">
+
+    <!-- Brand -->
+    <div class="auth-brand">
+      <img src="{{ url_for('static', filename='img/logo.png') }}"
+         alt="Task – manage tasks" class="auth-logo"/>
+    </div>
+
+    <!-- Title -->
+    {% if register %}
+    <h1 class="auth-title">Create an account</h1>
+    <p class="auth-sub">Join uTask and stay on top of every deadline</p>
+    {% else %}
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-sub">Sign in to your uTask workspace</p>
+    {% endif %}
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <ul class="flashes" role="alert">
+        {% for category, msg in messages %}
+        <li class="flash {{ category }}">{{ msg }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Form -->
+    <form method="post" class="auth-form" novalidate>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text"
+               required autocomplete="username"
+               placeholder="e.g. mariya" />
+      </div>
+
+      {% if register %}
+      <div class="form-group">
+        <label for="email">Email <span style="font-weight:400;color:var(--text-3)">(optional)</span></label>
+        <input id="email" name="email" type="email"
+               autocomplete="email"
+               placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label>I am a…</label>
+        <div class="role-row">
+          <label class="role-opt">
+            <input type="radio" name="role" value="Student" checked />
+            <span class="role-pill">🎓 Student</span>
+          </label>
+          <label class="role-opt">
+            <input type="radio" name="role" value="Professional" />
+            <span class="role-pill">💼 Professional</span>
+          </label>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password"
+               required autocomplete="{% if register %}new-password{% else %}current-password{% endif %}"
+               placeholder="••••••••" />
+      </div>
+
+      <button type="submit" class="btn-auth">
+        {% if register %}Create account{% else %}Sign in{% endif %}
+      </button>
+
+    </form>
+
+    <!-- Switch link -->
+    {% if register %}
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+    {% else %}
+    <p class="auth-switch">No account yet? <a href="{{ url_for('register') }}">Create one</a></p>
+    {% endif %}
+
+    <!-- Demo hint -->
+    {% if not register %}
+    <p style="text-align:center;font-size:11.5px;color:var(--text-3);margin-top:14px">
+      Demo: username&nbsp;<strong>mariya</strong>&nbsp;/ password&nbsp;<strong>password</strong>
+    </p>
+    {% endif %}
+
+  </div>
+</main>
+
+</body>
+</html>

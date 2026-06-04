@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard – uTask</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="{{ 'dark-theme' if session.get('theme') == 'dark' else 'light-theme' }}"
+      data-theme="{{ session.get('theme', 'light') }}">
+
+<div class="app-shell">
+
+  <!-- ═══════════════════════════════════════
+       COLUMN 1 · SIDEBAR
+  ═══════════════════════════════════════ -->
+  <aside class="sidebar">
+
+    <!-- Brand -->
+    <div class="brand">
+      <img src="{{ url_for('static', filename='img/logo.png') }}"
+           alt="Task – manage tasks" class="sidebar-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"/><span class="brand-name sidebar-logo-fallback" style="display:none">uTask</span>
+    </div>
+
+    <!-- Create task button -->
+    <button id="openCreateTask" class="btn-create" type="button">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Create new task
+    </button>
+
+    <!-- Nav links -->
+    <nav class="nav" aria-label="Primary">
+
+      <a class="nav-link active" href="{{ url_for('dashboard') }}" aria-current="page">
+        <!-- Dashboard / grid icon -->
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        Dashboard
+      </a>
+
+      <a class="nav-link" href="{{ url_for('analytics') }}">
+        <!-- Analytics / line-chart -->
+        <svg viewBox="0 0 24 24">
+          <polyline points="3 17 9 11 13 15 21 7"/>
+          <polyline points="14 7 21 7 21 14"/>
+        </svg>
+        Analytics
+      </a>
+
+      <a class="nav-link" href="{{ url_for('task_list') }}">
+        <!-- Task List / clipboard -->
+        <svg viewBox="0 0 24 24">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+        Task List
+      </a>
+
+      <!-- Tracking gets a special pill -->
+      <a class="nav-link nav-track" href="#">
+        <!-- Clock icon -->
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/>
+          <polyline points="12 7 12 12 15.5 15.5"/>
+        </svg>
+        Tracking
+      </a>
+
+      <a class="nav-link" href="{{ url_for('inbox') }}">
+        <!-- Inbox / envelope -->
+        <svg viewBox="0 0 24 24">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22 6 12 13 2 6"/>
+        </svg>
+        Inbox
+      </a>
+
+      <a class="nav-link" href="{{ url_for('settings_page') }}">
+        <!-- Settings / gear -->
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+        </svg>
+        Setting
+      </a>
+
+      <a class="nav-link" href="{{ url_for('calendar_view') }}">
+        <!-- Calendar -->
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8"  y1="2" x2="8"  y2="6"/>
+          <line x1="3"  y1="10" x2="21" y2="10"/>
+        </svg>
+        Calendar
+      </a>
+
+    </nav>
+
+    <!-- Quote of the day -->
+    <div class="quote-card">
+      <div class="quote-sparkle" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--pink)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <blockquote class="quote-text">"{{ quote[0] }}"</blockquote>
+      <cite class="quote-author">— {{ quote[1] }}</cite>
+    </div>
+
+  </aside>
+
+
+  <!-- ═══════════════════════════════════════
+       COLUMN 2 · MAIN CONTENT
+  ═══════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-greeting">
+        <p class="topbar-label">Good morning, {{ user.username.capitalize() }}</p>
+        <h2 class="topbar-title">Check your daily task &amp; Schedules</h2>
+        <p class="topbar-sub">Have a good day</p>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" placeholder="Search…" aria-label="Search tasks" />
+        </div>
+        <button id="themeToggle" class="btn-theme" type="button" aria-label="Toggle theme" title="Toggle dark / light">
+          <!-- Moon icon (shown in light, switches to sun) -->
+          <svg id="iconMoon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg id="iconSun"  viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+
+      <!-- Decorative hero shape -->
+      <div class="topbar-hero" aria-hidden="true"><div class="hero-body"></div></div>
+    </header>
+
+    <!-- Stats row + Donut -->
+    <div class="stats-donut-row">
+
+      <!-- Three stat cards -->
+      <div class="stats-group">
+
+        <div class="stat-card">
+          <div class="stat-bars" aria-hidden="true">
+            <div class="stat-bar" style="height:14px"></div>
+            <div class="stat-bar" style="height:22px"></div>
+            <div class="stat-bar" style="height:18px"></div>
+            <div class="stat-bar" style="height:28px"></div>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="projectCount">{{ total_projects }}</span>
+            <span class="stat-label">Tasks</span>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-bars" aria-hidden="true">
+            <div class="stat-bar" style="height:10px"></div>
+            <div class="stat-bar" style="height:20px"></div>
+            <div class="stat-bar" style="height:16px"></div>
+            <div class="stat-bar" style="height:30px"></div>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="completedCount">{{ total_completed }}</span>
+            <span class="stat-label">Completed</span>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-bars" aria-hidden="true">
+            <div class="stat-bar" style="height:18px"></div>
+            <div class="stat-bar" style="height:12px"></div>
+            <div class="stat-bar" style="height:26px"></div>
+            <div class="stat-bar" style="height:20px"></div>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value">{{ total_meetings_count }}</span>
+            <span class="stat-label">Meetings</span>
+          </div>
+        </div>
+
+      </div><!-- /stats-group -->
+
+      <!-- Donut chart -->
+      <div class="card donut-card">
+        <p class="donut-card-title">Successful Task</p>
+        <div class="donut-wrap">
+
+          <div class="donut-svg-wrap">
+            <!-- SVG gradient defs -->
+            <svg width="0" height="0" style="position:absolute">
+              <defs>
+                <linearGradient id="donutGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%"   stop-color="#d946ef"/>
+                  <stop offset="100%" stop-color="#9333ea"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <!-- Donut -->
+            <svg class="donut-svg" viewBox="0 0 114 114" aria-hidden="true">
+              <circle class="donut-track"    cx="57" cy="57" r="44"/>
+              <circle class="donut-progress" cx="57" cy="57" r="44"
+                      stroke-dasharray="{{ (success_rate / 100 * 276.46)|round(2) }} 276.46"
+                      stroke-dashoffset="0"/>
+            </svg>
+            <div class="donut-center">
+              <span class="donut-pct" id="donutPct">{{ success_rate }}%</span>
+              <span class="donut-lbl">Success</span>
+            </div>
+          </div>
+
+          <div class="donut-legend">
+            <div class="legend-item"><span class="legend-dot passed"></span>Task passed</div>
+            <div class="legend-item"><span class="legend-dot not-passed"></span>Task not passed</div>
+            <a class="task-link" href="#">Task details &rsaquo;</a>
+          </div>
+
+        </div>
+      </div><!-- /donut-card -->
+
+    </div><!-- /stats-donut-row -->
+
+
+    <!-- Activity chart -->
+    <div class="card activity-card">
+      <div class="activity-header">
+        <h4>Activity</h4>
+        <span class="badge-tasks">{{ activity[4] }} Tasks</span>
+      </div>
+      <canvas id="activityChart"
+              data-activity="{{ activity|join(',') }}"
+              aria-label="Weekly activity chart"></canvas>
+      <div class="day-labels" aria-hidden="true">
+        {% set day_names = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+        {% for d in day_names %}
+        <span class="day-label {% if d == 'Fri' %}peak{% endif %}">{{ d }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+
+    <!-- Budget + Meetings -->
+    <div class="bottom-row">
+
+      <!-- Budget card -->
+      <div class="card budget-card">
+        <div class="budget-header">
+          <div>
+            <p class="budget-title">${{ budget_total|int }} <span style="font-size:11px;font-weight:400;color:var(--text-2)">This week</span></p>
+          </div>
+          <span class="budget-sub">Budget</span>
+        </div>
+
+        <!-- Bar chart canvas -->
+        <canvas id="budgetChart" aria-label="Weekly budget bar chart"></canvas>
+        <div class="budget-day-labels" aria-hidden="true">
+          {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+          <span class="budget-day-lbl {% if d == 'Thu' %}active{% endif %}">{{ d }}</span>
+          {% endfor %}
+        </div>
+
+        <!-- Circular gauges -->
+        <div class="budget-gauges">
+          <div class="gauge-item">
+            <div class="gauge-canvas-wrap">
+              <canvas id="gaugeSpend" class="gauge-canvas"
+                      data-pct="{{ spend_pct }}" aria-hidden="true"></canvas>
+              <div class="gauge-pct" id="gaugePctSpend" aria-label="{{ spend_pct }}%">{{ spend_pct }}%</div>
+            </div>
+            <div class="gauge-info">
+              <div class="gauge-label">Already spend</div>
+              <div class="gauge-amount">${{ already_spend|int }}</div>
+            </div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-canvas-wrap">
+              <canvas id="gaugeLeft" class="gauge-canvas"
+                      data-pct="{{ left_pct }}" aria-hidden="true"></canvas>
+              <div class="gauge-pct" id="gaugePctLeft" aria-label="{{ left_pct }}%">{{ left_pct }}%</div>
+            </div>
+            <div class="gauge-info">
+              <div class="gauge-label">Amount left</div>
+              <div class="gauge-amount">${{ amount_left|int }}</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /budget-card -->
+
+
+      <!-- Meetings card -->
+      <div class="card meetings-card">
+        <div class="meetings-header">
+          <h4>Meetings</h4>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="icon-btn" id="openCreateMeeting" type="button"
+                    title="Add meeting" aria-label="Add meeting">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <a class="see-all" href="#" id="openAllMeetings">See all</a>
+          </div>
+        </div>
+
+        <ul class="meetings-list">
+          {% for m in meetings %}
+          {% set cat_cls = 'cat-' + m.category.lower() %}
+          <li class="meeting-item js-meeting"
+              data-mid="{{ m.id }}"
+              data-title="{{ m.title | e }}"
+              data-time="{{ m.time_slot }}"
+              data-category="{{ m.category }}"
+              data-status="{{ m.status or 'Scheduled' }}">
+            <div class="meeting-icon {{ cat_cls }}">
+              {% if m.category == 'Sprint' %}<svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              {% elif m.category == 'Client' %}<svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              {% elif m.category == 'HR' %}<svg class="ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              {% else %}<svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              {% endif %}
+            </div>
+            <div class="meeting-meta">
+              <div class="meeting-title">{{ m.title }}</div>
+              <div class="meeting-time">{{ m.time_slot }}</div>
+            </div>
+            <span class="mtg-status-dot{% if m.status == 'Attended' %} attended{% endif %}"
+                  aria-label="{{ m.status or 'Scheduled' }}"></span>
+          </li>
+          {% else %}
+          <li style="color:var(--text-2);font-size:13px;padding:8px 12px">No meetings scheduled.</li>
+          {% endfor %}
+        </ul>
+
+      </div><!-- /meetings-card -->
+
+    </div><!-- /bottom-row -->
+
+  </main>
+
+
+  <!-- ═══════════════════════════════════════
+       COLUMN 3 · RIGHT PANEL
+  ═══════════════════════════════════════ -->
+  <aside class="rightpanel">
+
+    <!-- Profile card -->
+    <div class="card">
+      <div class="profile-toprow">
+        <h4>My profile</h4>
+        <div class="icon-btns">
+          <!-- Bell -->
+          <button class="icon-btn" type="button" aria-label="Notifications">
+            <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          </button>
+          <!-- Settings -->
+          <button class="icon-btn" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="profile-body">
+        {%- if user.avatar_filename %}
+        <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar_filename) }}"
+             alt="{{ user.username }}" class="avatar-img" aria-hidden="true"/>
+        {%- else %}
+        <div class="avatar" aria-hidden="true">{{ (user.display_name or user.username)[0].upper() }}</div>
+        {%- endif %}
+        <div class="profile-info">
+          <div class="profile-name">{{ user.display_name or user.username.capitalize() }}</div>
+          <div class="profile-role">
+            {% if (user.role or 'Student') == 'Professional' %}<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>{% else %}<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>{% endif %}
+            {{ user.role or 'Student' }}
+          </div>
+        </div>
+      </div>
+      <p class="profile-note">You have {{ total_projects }} task{{ 's' if total_projects != 1 else '' }}.<br>{{ total_completed }} completed. Good luck!</p>
+      <button class="btn-see-all" type="button" id="profileSeeAll">See all</button>
+    </div>
+
+
+    <!-- Mini Calendar (JS-driven for month navigation) -->
+    <div class="card"
+         id="calContainer"
+         data-year="{{ year }}"
+         data-month="{{ month }}"
+         data-today="{{ today.isoformat() }}"
+         data-task-days="{{ task_due_days | tojson }}">
+      <div class="cal-header">
+        <span class="cal-month" id="calMonthLabel">{{ month_name }}, {{ year }}</span>
+        <div class="cal-navs" aria-label="Calendar navigation">
+          <button class="cal-nav" id="calPrev" type="button" aria-label="Previous month">‹</button>
+          <button class="cal-nav" id="calNext" type="button" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <!-- Weekday headers (static) -->
+      <div class="cal-grid cal-wd-row" aria-hidden="true">
+        {% for wd in ['Mo','Tu','We','Th','Fr','Sa','Su'] %}
+        <div class="cal-wd">{{ wd }}</div>
+        {% endfor %}
+      </div>
+      <!-- Date grid rendered + updated by JS -->
+      <div class="cal-grid cal-dates-grid" id="calGrid" role="grid" aria-label="Calendar"></div>
+    </div>
+
+
+    <!-- Daily Schedule / Timeline -->
+    <div class="card timeline-card">
+      <div class="timeline-card-head">
+        <h4>Schedule</h4>
+        <button class="icon-btn" id="openSchedule" type="button" title="Add event" aria-label="Add schedule event">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <div class="timeline" id="timelineList" role="list">
+        {% for ev in schedule_events %}
+        <div class="tl-row js-schedule-event"
+             role="listitem"
+             data-eid="{{ ev.id }}"
+             data-title="{{ ev.title | e }}"
+             data-start="{{ ev.start_time }}"
+             data-end="{{ ev.end_time }}"
+             data-color="{{ ev.color }}">
+          <div class="tl-time">{{ ev.start_time }}</div>
+          <div class="tl-event {{ ev.color }}">
+            {{ ev.title }}
+            <span class="tl-time-range">{{ ev.start_time }} – {{ ev.end_time }}</span>
+          </div>
+        </div>
+        {% else %}
+        <p id="timelineEmpty" class="timeline-empty">No events yet. Hit + to add one!</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Recent tasks list -->
+    <div class="card">
+      <div class="meetings-header">
+        <h4>Recent Tasks</h4>
+        <a class="see-all" href="#" id="openAllTasks">See all</a>
+      </div>
+      <ul class="meetings-list" id="recentTasks">
+        {% for t in tasks[:5] %}
+        <li class="meeting-item js-task"
+            data-tid="{{ t.id }}"
+            data-title="{{ t.title | e }}"
+            data-status="{{ t.status }}"
+            data-due="{{ t.due_date or '' }}"
+            data-budget="{{ t.budget or 0 }}">
+          <div class="meeting-icon cat-sprint" style="font-size:13px;font-weight:700">T</div>
+          <div class="meeting-meta">
+            <div class="meeting-title">{{ t.title }}</div>
+            <div class="meeting-time" style="display:flex;align-items:center;gap:4px">
+              {% if t.status == 'Passed' %}<svg class="ico" style="width:13px;height:13px;stroke:#059669" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              {% elif t.status == 'Not Passed' %}<svg class="ico" style="width:13px;height:13px;stroke:#dc2626" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+              {% else %}<svg class="ico" style="width:13px;height:13px;stroke:#d97706" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>{% endif %}
+              {{ t.due_date or '—' }}
+            </div>
+          </div>
+        </li>
+        {% else %}
+        <li style="color:var(--text-2);font-size:13px;padding:8px 12px">No tasks yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+  </aside><!-- /rightpanel -->
+
+</div><!-- /app-shell -->
+
+
+<!-- ═══════════════════════════════════════
+     CREATE TASK MODAL
+═══════════════════════════════════════ -->
+<div id="createTaskModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-overlay" data-close></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">Create New Task</h3>
+      <button class="modal-close" type="button" aria-label="Close modal" data-close>&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('create_task') }}" id="createTaskForm">
+      <div class="form-group">
+        <label for="taskTitle">Title</label>
+        <input id="taskTitle" name="title" required placeholder="Enter task title…" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label for="taskDue">Due date</label>
+        <input id="taskDue" name="due_date" type="date" />
+      </div>
+      <div class="form-group">
+        <label for="taskBudget">Budget ($)</label>
+        <input id="taskBudget" name="budget" type="number" step="0.01" min="0" placeholder="0.00" />
+      </div>
+      <div class="form-group">
+        <label for="taskStatus">Status</label>
+        <select id="taskStatus" name="status">
+          <option value="Pending">Pending</option>
+          <option value="Passed">Passed</option>
+          <option value="Not Passed">Not Passed</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Create Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCHEDULE EVENT MODAL  (create + edit)
+═══════════════════════════════════════ -->
+<div id="scheduleModal" class="modal" aria-hidden="true"
+     role="dialog" aria-modal="true" aria-labelledby="schedModalTitle">
+  <div class="modal-overlay" data-close></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="schedModalTitle">Add Schedule Event</h3>
+      <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+    </div>
+    <form id="scheduleForm">
+      <div class="form-group">
+        <label for="sEvTitle">Event title</label>
+        <input id="sEvTitle" name="title" required placeholder="e.g. Morning standup" autocomplete="off" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label for="sEvStart">Start time</label>
+          <input id="sEvStart" name="start_time" type="time" required />
+        </div>
+        <div class="form-group">
+          <label for="sEvEnd">End time</label>
+          <input id="sEvEnd" name="end_time" type="time" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Colour</label>
+        <div class="color-picker-row">
+          <label class="color-opt"><input type="radio" name="color" value="purple" checked /><span class="color-swatch purple-swatch">Purple</span></label>
+          <label class="color-opt"><input type="radio" name="color" value="pink"   /><span class="color-swatch pink-swatch">Pink</span></label>
+          <label class="color-opt"><input type="radio" name="color" value="blue"   /><span class="color-swatch blue-swatch">Blue</span></label>
+          <label class="color-opt"><input type="radio" name="color" value="green"  /><span class="color-swatch green-swatch">Green</span></label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn danger"   id="sEvDeleteBtn" style="display:none"><svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Delete</button>
+        <button type="button" class="btn ghost"    data-close>Cancel</button>
+        <button type="submit" class="btn primary"  id="sEvSubmitBtn">Add event</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     TASK DETAIL MODAL
+═══════════════════════════════════════ -->
+<div id="taskDetailModal" class="modal" aria-hidden="true"
+     role="dialog" aria-modal="true" aria-labelledby="tdTitle">
+  <div class="modal-overlay" data-close></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="tdModalTitle">Task Details</h3>
+      <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+    </div>
+    <div class="detail-grid">
+      <span class="detail-label">Title</span>   <span id="tdTitle"  class="detail-value">—</span>
+      <span class="detail-label">Due date</span> <span id="tdDue"    class="detail-value">—</span>
+      <span class="detail-label">Budget</span>   <span id="tdBudget" class="detail-value">—</span>
+      <span class="detail-label">Status</span>   <span id="tdCurStatus" class="detail-value">—</span>
+    </div>
+    <p class="status-btn-label">Update status:</p>
+    <div class="status-btns" id="tdStatusBtns">
+      <button class="status-btn" type="button" data-val="Pending"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pending</button>
+      <button class="status-btn" type="button" data-val="Passed"><svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Passed</button>
+      <button class="status-btn" type="button" data-val="Not Passed"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Not Passed</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn danger" type="button" id="tdDeleteBtn"><svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Delete</button>
+      <button class="btn ghost"  type="button" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MEETING DETAIL MODAL
+═══════════════════════════════════════ -->
+<div id="meetingDetailModal" class="modal" aria-hidden="true"
+     role="dialog" aria-modal="true" aria-labelledby="mdTitle">
+  <div class="modal-overlay" data-close></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="mdModalTitle">Meeting Details</h3>
+      <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+      <div class="meeting-icon cat-sprint" id="mdIcon" style="font-size:20px">📌</div>
+      <div>
+        <div id="mdTitle" style="font-weight:700;font-size:16px">—</div>
+        <div id="mdTime"  style="font-size:12px;color:var(--text-2);margin-top:3px">—</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
+      <span style="font-size:12px;font-weight:600;color:var(--text-2)">Attendance:</span>
+      <span class="status-badge scheduled" id="mdStatusBadge">Scheduled</span>
+    </div>
+    <div class="status-btns">
+      <button class="status-btn" type="button" id="mdMarkAttended"><svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Mark as Attended</button>
+      <button class="status-btn" type="button" id="mdMarkPending"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Still Pending</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ALL MEETINGS MODAL
+═══════════════════════════════════════ -->
+<div id="allMeetingsModal" class="modal" aria-hidden="true"
+     role="dialog" aria-modal="true" aria-labelledby="amModalTitle">
+  <div class="modal-overlay" data-close></div>
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-head">
+      <h3 id="amModalTitle">All Meetings</h3>
+      <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+    </div>
+    <div class="all-list" id="allMeetingsList">
+      <p style="color:var(--text-2);font-size:13px">Loading…</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ALL TASKS MODAL
+═══════════════════════════════════════ -->
+<div id="allTasksModal" class="modal" aria-hidden="true"
+     role="dialog" aria-modal="true" aria-labelledby="atModalTitle">
+  <div class="modal-overlay" data-close></div>
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-head">
+      <h3 id="atModalTitle">All Tasks</h3>
+      <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+    </div>
+    <div class="all-list" id="allTasksList">
+      <p style="color:var(--text-2);font-size:13px">Loading…</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<!-- Chart & dashboard data injected for main.js (type=json keeps the JS linter happy) -->
+<script id="dashData" type="application/json">
+{
+  "success":      {{ success_rate }},
+  "activity":     [{{ activity|join(',') }}],
+  "spendPct":     {{ spend_pct }},
+  "leftPct":      {{ left_pct }},
+  "spendAmt":     {{ already_spend|int }},
+  "leftAmt":      {{ amount_left|int }},
+  "totalTasks":   {{ total_projects }},
+  "totalDone":    {{ total_completed }}
+}
+</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

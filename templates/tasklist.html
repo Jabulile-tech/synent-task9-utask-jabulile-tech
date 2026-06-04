@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Task List – uTask</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    /* Status picker popover */
+    .status-picker {
+      position: absolute;
+      z-index: 800;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: var(--glass-blur);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 160px;
+    }
+    .status-picker.open { display: flex; }
+    .sp-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 8px;
+      border: none; background: transparent;
+      color: var(--text); font-size: 13px; font-weight: 500;
+      cursor: pointer; text-align: left;
+      transition: background .12s;
+    }
+    .sp-btn:hover { background: var(--grad-soft); color: var(--pink); }
+    /* Search + header right */
+    .tl-header-right {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .tl-search-wrap {
+      display: flex; align-items: center; gap: 7px;
+      background: var(--input-bg);
+      border: 1.5px solid var(--input-border);
+      border-radius: 30px;
+      padding: 8px 14px;
+      min-width: 220px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .tl-search-wrap:focus-within {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 3px rgba(217,70,239,.1);
+    }
+    .tl-search-wrap input {
+      border: none; background: transparent;
+      color: var(--text); font-size: 13px;
+      outline: none; width: 100%;
+    }
+    .tl-search-wrap input::placeholder { color: var(--text-3); }
+    /* Empty search state */
+    .tl-no-results {
+      text-align: center; padding: 40px 24px;
+      color: var(--text-2); font-size: 13px;
+      display: none;
+    }
+    .tl-no-results svg {
+      width: 40px; height: 40px; display: block;
+      margin: 0 auto 12px; opacity: .25;
+    }
+    /* Summary bar colour classes (avoids Jinja in style attrs) */
+    .sum-val-total   { color: var(--pink); }
+    .sum-val-done    { color: #10b981; }
+    .sum-val-pending { color: #f59e0b; }
+    .sum-val-failed  { color: #ef4444; }
+    .sum-bar-total   { background: var(--grad); }
+    .sum-bar-done    { background: linear-gradient(90deg,#10b981,#059669); }
+    .sum-bar-pending { background: linear-gradient(90deg,#f59e0b,#d97706); }
+    .sum-bar-failed  { background: linear-gradient(90deg,#ef4444,#dc2626); }
+  </style>
+</head>
+<body class="light-theme" data-theme="light">
+
+<div class="app-shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="{{ url_for('static', filename='img/logo.png') }}"
+           alt="Task – manage tasks" class="sidebar-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"/><span class="brand-name sidebar-logo-fallback" style="display:none">uTask</span>
+    </div>
+    <button id="openCreateTask" class="btn-create" type="button">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Create new task
+    </button>
+    <nav class="nav" aria-label="Primary">
+      <a class="nav-link" href="{{ url_for('dashboard') }}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+      <a class="nav-link" href="{{ url_for('analytics') }}">
+        <svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>Analytics</a>
+      <a class="nav-link active" href="{{ url_for('task_list') }}">
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>Task List</a>
+      <a class="nav-link nav-track" href="#">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/></svg>Tracking</a>
+      <a class="nav-link" href="{{ url_for('inbox') }}">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>Inbox</a>
+      <a class="nav-link" href="{{ url_for('settings_page') }}">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Setting</a>
+      <a class="nav-link" href="{{ url_for('calendar_view') }}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Calendar</a>
+    </nav>
+    <div class="quote-card">
+      <div class="quote-sparkle" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--pink)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <blockquote class="quote-text">"{{ quote[0] }}"</blockquote>
+      <cite class="quote-author">— {{ quote[1] }}</cite>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="settings-main">
+
+    <!-- Header -->
+    <div class="tasklist-header">
+      <div>
+        <h2>My Tasks</h2>
+        <p style="font-size:13px;color:var(--text-2);margin-top:2px">
+          {{ tasks|length }} task{{ 's' if tasks|length != 1 else '' }} total
+        </p>
+      </div>
+      <div class="tl-header-right">
+        <div class="tl-search-wrap" role="search">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"
+               style="width:15px;height:15px;stroke:var(--text-3)">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input id="tlSearch" type="search"
+                 placeholder="Search tasks…"
+                 aria-label="Search tasks by title"
+                 autocomplete="off"/>
+        </div>
+        <button id="openCreateTask2" class="btn primary" type="button"
+                style="display:flex;align-items:center;gap:6px;white-space:nowrap">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Add Task
+        </button>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    {% set all_count   = tasks|length %}
+    {% set pend_count  = tasks|selectattr('status','eq','Pending')   |list|length %}
+    {% set pass_count  = tasks|selectattr('status','eq','Passed')    |list|length %}
+    {% set fail_count  = tasks|selectattr('status','eq','Not Passed')|list|length %}
+
+    <div class="tl-filters" role="tablist" aria-label="Filter tasks by status">
+      <button class="tl-filter active" data-tfilter="all"
+              role="tab" aria-selected="true">All ({{ all_count }})</button>
+      <button class="tl-filter" data-tfilter="Pending"
+              role="tab" aria-selected="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Pending ({{ pend_count }})
+      </button>
+      <button class="tl-filter" data-tfilter="Passed"
+              role="tab" aria-selected="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Passed ({{ pass_count }})
+      </button>
+      <button class="tl-filter" data-tfilter="Not Passed"
+              role="tab" aria-selected="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        Not Passed ({{ fail_count }})
+      </button>
+    </div>
+
+    <!-- Task items -->
+    {% if tasks %}
+    <div class="task-list-items" id="taskListItems">
+      {% for t in tasks %}
+      {% set is_overdue = (t.due_date and t.due_date < today and t.status != 'Passed') %}
+      {% set bar_cls = 'overdue' if is_overdue else t.status.lower().replace(' ','-') %}
+      {% set sc = 'passed' if t.status == 'Passed' else 'not-passed' if t.status == 'Not Passed' else 'pending' %}
+      <div class="task-list-item"
+           data-status="{{ t.status }}"
+           data-tid="{{ t.id }}"
+           data-title="{{ t.title | e }}"
+           data-due="{{ t.due_date or '' }}"
+           data-budget="{{ t.budget or 0 }}">
+        <div class="tli-bar {{ bar_cls }}"></div>
+        <div class="tli-body">
+          <div class="tli-info">
+            <div class="tli-title">{{ t.title }}</div>
+            <div class="tli-meta">
+              <span class="tli-meta-item {% if is_overdue %}tli-overdue-flag{% endif %}">
+                <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                {{ t.due_date or 'No due date' }}
+                {% if is_overdue %} · Overdue{% endif %}
+              </span>
+              {% if t.budget %}
+              <span class="tli-meta-item">
+                <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+                ${{ t.budget|int }}
+              </span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="tli-actions">
+            <button class="tli-status-btn {{ sc }} js-tli-status"
+                    type="button"
+                    data-tid="{{ t.id }}"
+                    title="Click to change status">
+              {% if t.status == 'Passed' %}
+                <svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              {% elif t.status == 'Not Passed' %}
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+              {% else %}
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              {% endif %}
+              {{ t.status }}
+            </button>
+            <button class="tli-del-btn js-tli-del" type="button"
+                    data-tid="{{ t.id }}" aria-label="Delete task">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- No-results message shown by JS when search/filter finds nothing -->
+    <div class="tl-no-results" id="tlNoResults">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+           stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <p id="tlNoResultsMsg">No tasks match your search.</p>
+    </div>
+
+    {% else %}
+    <!-- Empty state -->
+    <div class="task-list-empty card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+      <h3 style="font-size:16px;font-weight:700;margin-bottom:8px">No tasks yet</h3>
+      <p>Create your first task to get started.</p>
+      <button id="openCreateTask3" class="btn primary"
+              style="margin-top:20px;display:inline-flex;align-items:center;gap:6px">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Create Task
+      </button>
+    </div>
+    {% endif %}
+
+  </main>
+
+  <!-- Right: summary -->
+  <aside class="rightpanel">
+    <div class="card">
+      <div class="profile-toprow"><h4>Task summary</h4></div>
+      {% set total = tasks|length %}
+      <div style="display:flex;flex-direction:column;gap:12px">
+        {% for label, count, vcls, bcls in [
+          ('Total',      total,      'sum-val-total',   'sum-bar-total'),
+          ('Completed',  pass_count, 'sum-val-done',    'sum-bar-done'),
+          ('Pending',    pend_count, 'sum-val-pending', 'sum-bar-pending'),
+          ('Not Passed', fail_count, 'sum-val-failed',  'sum-bar-failed'),
+        ] %}
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+            <span style="color:var(--text-2)">{{ label }}</span>
+            <strong class="{{ vcls }}">{{ count }}</strong>
+          </div>
+          {% if total > 0 %}
+          <div style="height:5px;background:var(--grad-track);border-radius:3px;overflow:hidden">
+            <div class="{{ bcls }}" data-pct="{{ (count / total * 100) | round | int }}"
+                 style="height:100%;border-radius:3px;transition:width .5s ease;width:0"></div>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <h4 style="font-size:14px;font-weight:700;margin-bottom:12px">Quick links</h4>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <a href="{{ url_for('dashboard') }}"  class="btn ghost" style="text-align:center;text-decoration:none"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Dashboard</a>
+        <a href="{{ url_for('analytics') }}"  class="btn ghost" style="text-align:center;text-decoration:none"><svg class="ico" viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg> Analytics</a>
+        <a href="{{ url_for('calendar_view') }}" class="btn ghost" style="text-align:center;text-decoration:none"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Calendar</a>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Status picker popover (positioned by JS) -->
+<div id="statusPicker" class="status-picker" role="menu" aria-label="Change task status">
+  <button class="sp-btn" data-val="Pending"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pending</button>
+  <button class="sp-btn" data-val="Passed"><svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Passed</button>
+  <button class="sp-btn" data-val="Not Passed"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Not Passed</button>
+</div>
+
+<!-- Create task modal (reused from dashboard) -->
+<div id="createTaskModal" class="modal" aria-hidden="true"
+     role="dialog" aria-modal="true" aria-labelledby="ctmTitle">
+  <div class="modal-overlay" data-close></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="ctmTitle">Create New Task</h3>
+      <button class="modal-close" type="button" data-close>&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('create_task') }}" id="createTaskForm">
+      <div class="form-group">
+        <label for="tl-title">Title</label>
+        <input id="tl-title" name="title" required placeholder="Task title" autocomplete="off"/>
+      </div>
+      <div class="form-group">
+        <label for="tl-due">Due date</label>
+        <input id="tl-due" name="due_date" type="date"/>
+      </div>
+      <div class="form-group">
+        <label for="tl-budget">Budget ($)</label>
+        <input id="tl-budget" name="budget" type="number" step="0.01" min="0"/>
+      </div>
+      <div class="form-group">
+        <label for="tl-status">Status</label>
+        <select id="tl-status" name="status">
+          <option>Pending</option>
+          <option>Passed</option>
+          <option>Not Passed</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Create Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  /* ── Theme ── */
+  const saved = localStorage.getItem("utask-theme") || "light";
+  document.body.classList.toggle("dark-theme",  saved === "dark");
+  document.body.classList.toggle("light-theme", saved !== "dark");
+
+  /* ── Toast ── */
+  function toast(msg) {
+    const root = document.getElementById("toastContainer");
+    if (!root) return;
+    const el = document.createElement("div");
+    el.className = "toast-item"; el.textContent = msg;
+    root.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("show")));
+    setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 300); }, 3200);
+  }
+
+  /* ── Summary bars (width set here, not in style attr) ── */
+  document.querySelectorAll("[data-pct]").forEach(el => {
+    requestAnimationFrame(() => { el.style.width = (el.dataset.pct || 0) + "%"; });
+  });
+
+  /* ── Shared filter + search logic ── */
+  const filters     = document.querySelectorAll(".tl-filter");
+  const items       = document.querySelectorAll(".task-list-item");
+  const noResults   = document.getElementById("tlNoResults");
+  const noResultMsg = document.getElementById("tlNoResultsMsg");
+  const tlSearch    = document.getElementById("tlSearch");
+
+  function applyFilters() {
+    const q      = tlSearch ? tlSearch.value.trim().toLowerCase() : "";
+    const active = document.querySelector(".tl-filter.active");
+    const status = active ? active.dataset.tfilter : "all";
+    let visible  = 0;
+
+    items.forEach(item => {
+      const title         = (item.dataset.title || "").toLowerCase();
+      const matchSearch   = !q || title.includes(q);
+      const matchStatus   = status === "all" || item.dataset.status === status;
+      const show          = matchSearch && matchStatus;
+      item.style.display  = show ? "" : "none";
+      if (show) visible++;
+    });
+
+    /* Show / hide empty-search message */
+    if (noResults) {
+      if (visible === 0 && items.length > 0) {
+        noResults.style.display = "block";
+        if (noResultMsg) {
+          noResultMsg.textContent = q
+            ? `No tasks match "${q}".`
+            : "No tasks match the selected filter.";
+        }
+      } else {
+        noResults.style.display = "none";
+      }
+    }
+  }
+
+  /* Filter tab clicks */
+  filters.forEach(btn => {
+    btn.addEventListener("click", () => {
+      filters.forEach(b => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      applyFilters();
+    });
+  });
+
+  /* Search input */
+  if (tlSearch) {
+    tlSearch.addEventListener("input", applyFilters);
+    /* Clear search with Escape */
+    tlSearch.addEventListener("keydown", e => {
+      if (e.key === "Escape") { tlSearch.value = ""; applyFilters(); }
+    });
+  }
+
+  /* ── Status picker ── */
+  const picker  = document.getElementById("statusPicker");
+  let activeTid = null, activeBtn = null;
+
+  document.querySelectorAll(".js-tli-status").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      activeTid = btn.dataset.tid;
+      activeBtn = btn;
+      const rect = btn.getBoundingClientRect();
+      picker.style.top  = (rect.bottom + window.scrollY + 6) + "px";
+      picker.style.left = (rect.left  + window.scrollX) + "px";
+      picker.classList.add("open");
+      picker.setAttribute("aria-hidden","false");
+    });
+  });
+
+  picker.querySelectorAll(".sp-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!activeTid) return;
+      const newStatus = btn.dataset.val;
+      fetch(`/task/${activeTid}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+        credentials: "same-origin",
+      })
+        .then(r => r.json())
+        .then(json => {
+          if (!json.success) return;
+          /* Update the row */
+          const row = document.querySelector(`.task-list-item[data-tid="${activeTid}"]`);
+          if (row) {
+            row.dataset.status = newStatus;
+            const sc = newStatus === "Passed" ? "passed" : newStatus === "Not Passed" ? "not-passed" : "pending";
+            /* bar colour */
+            const bar = row.querySelector(".tli-bar");
+            if (bar) bar.className = "tli-bar " + sc;
+            /* status button */
+            const sb = row.querySelector(".js-tli-status");
+            if (sb) {
+              sb.className = `tli-status-btn ${sc} js-tli-status`;
+              const icons = { Passed: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+                              "Not Passed": '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+                              Pending: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' };
+              sb.innerHTML = `<svg class="ico" viewBox="0 0 24 24">${icons[newStatus]}</svg>${newStatus}`;
+            }
+          }
+          picker.classList.remove("open");
+          toast(`Status updated to "${newStatus}"`);
+        })
+        .catch(() => toast("Update failed"));
+    });
+  });
+
+  document.addEventListener("click", e => {
+    if (!picker.contains(e.target) && !e.target.closest(".js-tli-status"))
+      picker.classList.remove("open");
+  });
+
+  /* ── Delete ── */
+  document.querySelectorAll(".js-tli-del").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      if (!confirm("Delete this task permanently?")) return;
+      const tid = btn.dataset.tid;
+      fetch(`/task/${tid}/delete`, { method: "POST", credentials: "same-origin" })
+        .then(r => r.json())
+        .then(json => {
+          if (!json.success) return;
+          const row = document.querySelector(`.task-list-item[data-tid="${tid}"]`);
+          if (row) { row.style.opacity = "0"; row.style.transition = "opacity .25s"; setTimeout(() => row.remove(), 260); }
+          toast("Task deleted");
+        });
+    });
+  });
+
+  /* ── Create task modal triggers ── */
+  const modal = document.getElementById("createTaskModal");
+  const openM = () => {
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden","false");
+    document.body.style.overflow = "hidden";
+    modal.querySelector("input")?.focus();
+  };
+  ["openCreateTask","openCreateTask2","openCreateTask3"].forEach(id => {
+    document.getElementById(id)?.addEventListener("click", openM);
+  });
+  modal.querySelectorAll("[data-close]").forEach(el =>
+    el.addEventListener("click", () => {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden","true");
+      document.body.style.overflow = "";
+    })
+  );
+  modal.addEventListener("keydown", e => {
+    if (e.key === "Escape") { modal.classList.remove("open"); document.body.style.overflow = ""; }
+  });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Settings – uTask</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="light-theme" data-theme="light">
+
+<div class="app-shell">
+
+  <!-- ── Sidebar (mirrors dashboard) ─────────────────── -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="{{ url_for('static', filename='img/logo.png') }}"
+           alt="Task – manage tasks" class="sidebar-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"/><span class="brand-name sidebar-logo-fallback" style="display:none">uTask</span>
+    </div>
+
+    <a href="{{ url_for('dashboard') }}" class="btn-create" style="text-decoration:none;display:flex;align-items:center;gap:8px">
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Back to Dashboard
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a class="nav-link" href="{{ url_for('dashboard') }}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-link" href="{{ url_for('analytics') }}">
+        <svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>
+        Analytics
+      </a>
+      <a class="nav-link" href="{{ url_for('task_list') }}">
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        Task List
+      </a>
+      <a class="nav-link nav-track" href="#">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/></svg>
+        Tracking
+      </a>
+      <a class="nav-link" href="{{ url_for('inbox') }}">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
+        Inbox
+      </a>
+      <a class="nav-link active" href="{{ url_for('settings_page') }}">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Setting
+      </a>
+      <a class="nav-link" href="{{ url_for('calendar_view') }}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Calendar
+      </a>
+    </nav>
+
+    <div class="gopro-card">
+      <div class="gopro-ill"><div class="gopro-figure"></div></div>
+      <p class="gopro-title">Go Pro</p>
+      <p class="gopro-text">Upgrade to stay connected with your team while working from home</p>
+      <button class="btn-upgrade" type="button">Upgrade</button>
+    </div>
+  </aside>
+
+
+  <!-- ── Settings main ──────────────────────────────── -->
+  <main class="settings-main">
+
+    <!-- Page header -->
+    <header class="settings-page-header card">
+      <div class="settings-hero">
+        {%- if user.avatar_filename %}
+        <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar_filename) }}"
+             alt="{{ user.username }}" class="avatar-img" style="width:60px;height:60px;font-size:22px;border-radius:16px"/>
+        {%- else %}
+        <div class="avatar" style="width:60px;height:60px;font-size:22px;border-radius:16px">{{ (user.display_name or user.username)[0].upper() }}</div>
+        {%- endif %}
+        <div>
+          <h2 class="settings-page-title">
+            {{ user.display_name or user.username.capitalize() }}
+          </h2>
+          <p class="settings-page-sub">
+            {% if (user.role or 'Student') == 'Professional' %}<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>{% else %}<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>{% endif %}
+            {{ user.role or 'Student' }} ·
+            <span style="color:var(--text-3)">{{ user.email or 'No email set' }}</span>
+          </p>
+        </div>
+      </div>
+      <div class="settings-stats">
+        <div class="settings-stat">
+          <span class="settings-stat-val">{{ task_count }}</span>
+          <span class="settings-stat-lbl">Tasks</span>
+        </div>
+        <div class="settings-stat">
+          <span class="settings-stat-val">{{ meeting_count }}</span>
+          <span class="settings-stat-lbl">Meetings</span>
+        </div>
+        <div class="settings-stat">
+          <span class="settings-stat-val">{{ user.created_at.strftime('%b %Y') if user.created_at else '—' }}</span>
+          <span class="settings-stat-lbl">Member since</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <ul class="flashes" role="alert">
+        {% for category, msg in messages %}
+        <li class="flash {{ category }}">{{ msg }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Tab bar -->
+    <div class="settings-tabs">
+      <button class="stab active" data-stab="profile"><svg class="ico" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</button>
+      <button class="stab"        data-stab="security"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Security</button>
+      <button class="stab"        data-stab="appearance"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>Appearance</button>
+    </div>
+
+    <!-- ═══ TAB: Profile ═══ -->
+    <section class="stab-panel card" id="stab-profile">
+
+      <!-- ── Avatar upload ── -->
+      <h3 class="settings-section-title">Profile Picture</h3>
+      <form method="post" action="{{ url_for('update_avatar') }}"
+            enctype="multipart/form-data" class="settings-form"
+            style="margin-bottom:24px">
+        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+          <label class="avatar-upload-wrap" for="avatarFileInput" title="Click to change">
+            {%- if user.avatar_filename %}
+            <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar_filename) }}"
+                 alt="{{ user.username }}" class="avatar-img"
+                 style="width:80px;height:80px;border-radius:18px"/>
+            {%- else %}
+            <div class="avatar"
+                 style="width:80px;height:80px;font-size:26px;border-radius:18px">
+              {{ (user.display_name or user.username)[0].upper() }}
+            </div>
+            {%- endif %}
+            <div class="avatar-overlay" style="border-radius:18px" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+          </label>
+          <div>
+            <input id="avatarFileInput" name="avatar" type="file"
+                   accept="image/png,image/jpeg,image/gif,image/webp"
+                   aria-label="Upload profile picture"
+                   style="display:none" onchange="this.form.submit()"/>
+            <p style="font-size:13px;font-weight:600;margin-bottom:4px">
+              {{ user.display_name or user.username.capitalize() }}
+            </p>
+            <p style="font-size:12px;color:var(--text-2);margin-bottom:10px">
+              Click the photo or the button below to upload.<br>
+              PNG, JPG, GIF or WebP · max 5 MB
+            </p>
+            <label for="avatarFileInput" class="btn primary"
+                   style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload photo
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <hr class="settings-divider"/>
+      <h3 class="settings-section-title">Profile Information</h3>
+      <form method="post" class="settings-form">
+        <input type="hidden" name="action" value="profile" />
+
+        <div class="settings-form-row">
+          <div class="form-group">
+            <label for="sDisplayName">Display name</label>
+            <input id="sDisplayName" name="display_name" type="text"
+                   value="{{ user.display_name or '' }}"
+                   placeholder="{{ user.username.capitalize() }}" />
+          </div>
+          <div class="form-group">
+            <label for="sEmail">Email address</label>
+            <input id="sEmail" name="email" type="email"
+                   value="{{ user.email or '' }}"
+                   placeholder="you@example.com" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Username <span style="font-weight:400;color:var(--text-3)">(read-only)</span></label>
+          <input type="text" value="{{ user.username }}" disabled
+                 style="opacity:.55;cursor:not-allowed" />
+        </div>
+
+        <div class="form-group">
+          <label>I am a…</label>
+          <div class="role-row">
+            <label class="role-opt">
+              <input type="radio" name="role" value="Student"
+                     {% if (user.role or 'Student') == 'Student' %}checked{% endif %} />
+              <span class="role-pill"><svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Student</span>
+            </label>
+            <label class="role-opt">
+              <input type="radio" name="role" value="Professional"
+                     {% if user.role == 'Professional' %}checked{% endif %} />
+              <span class="role-pill"><svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Professional</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-form-actions">
+          <button type="submit" class="btn primary">Save changes</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ═══ TAB: Security ═══ -->
+    <section class="stab-panel card hidden" id="stab-security">
+      <h3 class="settings-section-title">Change Password</h3>
+      <form method="post" class="settings-form">
+        <input type="hidden" name="action" value="password" />
+        <div class="form-group">
+          <label for="sCurPw">Current password</label>
+          <input id="sCurPw" name="current_password" type="password"
+                 required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <div class="settings-form-row">
+          <div class="form-group">
+            <label for="sNewPw">New password</label>
+            <input id="sNewPw" name="new_password" type="password"
+                   required placeholder="At least 6 characters" autocomplete="new-password" />
+          </div>
+          <div class="form-group">
+            <label for="sConfPw">Confirm new password</label>
+            <input id="sConfPw" name="confirm_password" type="password"
+                   required placeholder="Repeat new password" autocomplete="new-password" />
+          </div>
+        </div>
+        <div class="settings-form-actions">
+          <button type="submit" class="btn primary">Change password</button>
+        </div>
+      </form>
+
+      <hr class="settings-divider" />
+
+      <h3 class="settings-section-title" style="color:#dc2626">Danger Zone</h3>
+      <p style="font-size:13px;color:var(--text-2);margin-bottom:14px">
+        Log out of all devices or permanently delete your account.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a href="{{ url_for('logout') }}" class="btn ghost">Sign out</a>
+      </div>
+    </section>
+
+    <!-- ═══ TAB: Appearance ═══ -->
+    <section class="stab-panel card hidden" id="stab-appearance">
+      <h3 class="settings-section-title">Theme</h3>
+      <div class="appearance-row">
+        <div>
+          <p class="appearance-label">Colour mode</p>
+          <p class="appearance-sub">Switch between light and dark.</p>
+        </div>
+        <button id="settingsThemeToggle" class="btn primary" type="button">Toggle theme</button>
+      </div>
+
+      <hr class="settings-divider" />
+
+      <h3 class="settings-section-title">Notifications</h3>
+
+      <div class="notif-row">
+        <div class="notif-info">
+          <p class="notif-label">Task reminders</p>
+          <p class="notif-sub">Get notified before a task is due.</p>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" checked />
+          <span class="toggle-knob"></span>
+        </label>
+      </div>
+
+      <div class="notif-row">
+        <div class="notif-info">
+          <p class="notif-label">Meeting alerts</p>
+          <p class="notif-sub">Reminder 15 min before each meeting.</p>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" checked />
+          <span class="toggle-knob"></span>
+        </label>
+      </div>
+
+      <div class="notif-row">
+        <div class="notif-info">
+          <p class="notif-label">Weekly summary</p>
+          <p class="notif-sub">Receive a weekly progress digest.</p>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" />
+          <span class="toggle-knob"></span>
+        </label>
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- ── Right panel: quick stats sidebar ───────────── -->
+  <aside class="rightpanel">
+    <div class="card">
+      <div class="profile-toprow">
+        <h4>My profile</h4>
+        <div class="icon-btns">
+          <button class="icon-btn" type="button" aria-label="Notifications">
+            <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="profile-body">
+        {%- if user.avatar_filename %}
+        <img src="{{ url_for('static', filename='uploads/avatars/' + user.avatar_filename) }}"
+             alt="{{ user.username }}" class="avatar-img"/>
+        {%- else %}
+        <div class="avatar">{{ (user.display_name or user.username)[0].upper() }}</div>
+        {%- endif %}
+        <div class="profile-info">
+          <div class="profile-name">{{ user.display_name or user.username.capitalize() }}</div>
+          <div class="profile-role">
+            {% if (user.role or 'Student') == 'Professional' %}<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>{% else %}<svg class="ico" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>{% endif %}
+            {{ user.role or 'Student' }}
+          </div>
+        </div>
+      </div>
+      <p class="profile-note" style="margin-bottom:8px">{{ user.email or 'No email set' }}</p>
+      <a href="{{ url_for('dashboard') }}" class="btn-see-all" style="text-decoration:none;text-align:center">Go to Dashboard</a>
+    </div>
+
+    <div class="card">
+      <h4 style="font-size:14px;font-weight:700;margin-bottom:16px">Account Summary</h4>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+          <span style="color:var(--text-2)">Total tasks</span>
+          <strong>{{ task_count }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+          <span style="color:var(--text-2)">Meetings</span>
+          <strong>{{ meeting_count }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+          <span style="color:var(--text-2)">Member since</span>
+          <strong>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+          <span style="color:var(--text-2)">Role</span>
+          <strong>{{ user.role or 'Student' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4 style="font-size:14px;font-weight:700;margin-bottom:12px">Quick actions</h4>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <a href="{{ url_for('dashboard') }}" class="btn ghost" style="text-align:center;text-decoration:none"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Dashboard</a>
+        <a href="{{ url_for('logout') }}"    class="btn ghost" style="text-align:center;text-decoration:none;color:#dc2626"><svg class="ico" style="stroke:#dc2626" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Sign out</a>
+      </div>
+    </div>
+  </aside>
+
+</div><!-- /app-shell -->
+
+<!-- Toast container -->
+<div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  /* Theme init */
+  const saved = localStorage.getItem("utask-theme") || "light";
+  document.body.classList.toggle("dark-theme",  saved === "dark");
+  document.body.classList.toggle("light-theme", saved !== "dark");
+
+  /* Theme toggle button on this page */
+  const btn = document.getElementById("settingsThemeToggle");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      const isDark = document.body.classList.contains("dark-theme");
+      const next = isDark ? "light" : "dark";
+      localStorage.setItem("utask-theme", next);
+      document.body.classList.toggle("dark-theme",  next === "dark");
+      document.body.classList.toggle("light-theme", next !== "dark");
+      btn.textContent = next === "dark" ? "Switch to Light" : "Switch to Dark";
+      fetch("/toggle-theme").catch(() => {});
+    });
+    const cur = localStorage.getItem("utask-theme") || "light";
+    btn.textContent = cur === "dark" ? "Switch to Light" : "Switch to Dark";
+  }
+
+  /* Settings tabs */
+  const tabs   = document.querySelectorAll(".stab");
+  const panels = document.querySelectorAll(".stab-panel");
+
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      tabs.forEach(t => t.classList.remove("active"));
+      panels.forEach(p => p.classList.add("hidden"));
+      tab.classList.add("active");
+      const panel = document.getElementById("stab-" + tab.dataset.stab);
+      if (panel) panel.classList.remove("hidden");
+    });
+  });
+
+  /* Auto-open tab from URL hash */
+  const hash = location.hash.replace("#","");
+  if (hash) {
+    const target = document.querySelector(`[data-stab="${hash}"]`);
+    if (target) target.click();
+  }
+});
+</script>
+</body>
+</html>
