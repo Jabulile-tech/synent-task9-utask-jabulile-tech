@@ -915,7 +915,8 @@ def toggle_theme():
     return redirect(request.referrer or url_for('dashboard'))
 
 
+# Init DB on every startup so gunicorn picks it up too
+init_db()
+
 if __name__ == '__main__':
-    # initialize database and sample data before starting the server
-    init_db()
     app.run(debug=True)
